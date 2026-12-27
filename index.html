@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registro de la finca</title>
+<meta name="theme-color" content="#2f7d0c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0AQMAAAAHA5RxAAAABlBMVEX///8vfQz19JkzAAABfElEQVR42u2WwXHDIBBFP1ge6xZ3YJfgDkJnoYO0pFIogdw0GczmEFhYvDrmFLgYv/HA+95FyBC08WWhj8knn3zyyf+Wb3VCctx+P+Lwe4r6OnnXefrW+U46j/AqD1XUjvrhIG8RNfLeMTgl5d4hIGvrZIA0ngCj8Z2BHWUWjQdg1fgGXLW6AHhX6kIAnJL3uVR/mTcd9MPOsSSP7bsd9BeNbxyLeSkTx6q5PkUsipVfiCgD+Ci85KJz6mNxrpxFVXjfRKIqPNnh+6owj9j6qjAPCKIq1d/jrddnf+DS61d/sjilTr/6ZyAL/bKvBQj76/k1AFzs//Uy80DoqsLcAbGrCvsH4ALgVhus9tX1t0nu4zor8GzN1vrtuXAjiro0XbmOGZumTj3Q6zN3ZfeRP0RTNb5C6DNfIPT5vJDt9dt5MVK/KfuD56qTZ4HndxGr8auI1fgqYjW+iFiisR1ecwGmi9U/B/z54F6wOnerzh8PqPvO9/zJJ5/8f/AfFCbd91w35voAAAAASUVORK5CYII=">
+<meta name="claude:search" content="Prototipo de registro diario de labores agrícolas. Permite anotar trabajos de campo y tareas administrativas con botones grandes, verlos en un calendario semanal o mensual y exportarlos en CSV, Markdown o JSON.">
+<style>
+:root{color-scheme:light}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+body{margin:0;background:#e7ebe6;color:#1c241e;font-family:system-ui,sans-serif}
+#app{max-width:430px;margin:0 auto;min-height:100vh;background:#fff;padding:20px 18px 24px;display:flex;flex-direction:column;gap:12px}
+h1{margin:8px 0 0;font-size:36px}h2{margin:4px 0;font-size:29px;line-height:1.2}
+.sub{font-size:20px;color:#3d473f}
+button{cursor:pointer;font-family:inherit;color:#1c241e}
+.b{min-height:68px;width:100%;background:#fff;border:2px solid #c9d1ca;border-bottom-width:7px;border-radius:20px;font-size:22px;font-weight:800;padding:8px 10px}
+.b small{display:block;font-weight:400;font-size:17px}
+.b:active{border-bottom-width:2px}
+.b:focus-visible,input:focus-visible,textarea:focus-visible{outline:4px solid #1565a8;outline-offset:2px}
+.on{background:#e5f7d5;border-color:#2f7d0c;color:#1f5a05}
+.go{background:#2f7d0c;border-color:#1f5a05;color:#fff;text-transform:uppercase;min-height:76px}
+.go:disabled{background:#d5dbd5;border-color:#c9d1ca;color:#3d473f;cursor:default}
+.ev{border-style:dashed;border-color:#9a5b00;background:#fff4dc}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.fin{margin-top:auto;padding-top:10px;display:flex;flex-direction:column;gap:10px}
+.bar{height:16px;background:#e3e8e3;border-radius:8px;overflow:hidden;flex:none}.bar i{display:block;height:100%;background:#4caf14}
+input[type=text]{width:100%;min-height:80px;border:3px solid #2f7d0c;border-radius:18px;padding:10px 14px;font:700 24px system-ui,sans-serif}
+.card{border:2px solid #c9d1ca;border-radius:18px;padding:14px;font-size:22px;line-height:1.5;overflow-wrap:anywhere}
+.aviso{background:#fff4dc;border-color:#e0a840;color:#6b3f00}
+.k{display:inline-block;border-radius:9px;color:#fff;font-weight:800;padding:5px 9px;font-size:17px}
+.M{background:#4a5560}.C{background:#a4520a}.V{background:#2f7d0c}.H{background:#1565a8}.O{background:#5d4037}.F{background:#1c241e}textarea{width:100%;min-height:200px;border:3px solid #2f7d0c;border-radius:18px;padding:10px 14px;font:400 22px system-ui,sans-serif}.A{background:#7a3fa0}
+.dia{display:grid;grid-template-columns:64px 1fr;gap:8px;text-align:left;background:none;border:0;border-bottom:2px solid #e3e8e3;padding:12px 0;font-size:19px;font-weight:800;min-height:56px}
+.dia span.l{display:flex;flex-wrap:wrap;gap:6px}
+.mes{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.mes>*{font-size:15px;font-weight:700;text-align:center}
+.mes button{min-height:58px;padding:2px;background:#fff;border:2px solid #d5dbd5;border-radius:9px;display:flex;flex-direction:column;gap:2px;align-items:center}
+.mes .k{font-size:12px;padding:0 5px;line-height:16px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+"use strict";
+let BLOQUES=[], GENTE=[];
+const TIPOS={M:{t:"Limpiar maleza",c:"Cacao y verde",a:["Fumigar","Guadañar"]},
+C:{t:"Cuidar el cacao",c:"Cacao",a:["Sacar mazorca negra o blanca","Deschuponar","Fumigar para producción","Fumigar contra plagas","Limpiar pata","Hacer corona","Repicar","Apuntalar","Fertilizar"]},
+V:{t:"Cuidar el verde",c:"Verde",a:["Apuntalar","Deshojar","Sacar hijos de agua","Selectar","Fertilizar","Fumigar","Sembrar"]},
+H:{t:"Cosechar",c:"",a:["Cacao","Verde"]},
+O:{t:"Otro trabajo",c:"General",a:[]}};
+const ADMIN=["Planificar","Pagar","Registrar","Compras para la finca","Supervisar equipos"];
+const JORNADA=7, KEY="finca-registros-v1";
+const app=document.getElementById("app");
+let regs=[], falla=false;
+try{regs=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){falla=true}
+function guardarDisco(){try{localStorage.setItem(KEY,JSON.stringify(regs));falla=false}catch(e){falla=true}}
+const CFG="finca-config-v1";
+let cfg=null;
+function ponerCfg(c){
+ const ok=c&&Array.isArray(c.gente)&&c.gente.length&&c.gente.every(g=>g&&typeof g.n==="string")&&Array.isArray(c.bloques)&&c.bloques.length&&c.bloques.every(b=>b&&typeof b.n==="string"&&b.ha>0);
+ if(!ok)return false;cfg=c;BLOQUES=c.bloques;GENTE=c.gente;return true}
+try{ponerCfg(JSON.parse(localStorage.getItem(CFG)))}catch(e){}
+let S={p:"inicio",d:null,vista:"S",ref:null,dia:null,periodo:"S",msg:"",conf:null};
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const fecha=s=>new Date(s+"T12:00:00");
+const hoy=()=>iso(new Date());
+const mas=(s,n)=>{const d=fecha(s);d.setDate(d.getDate()+n);return iso(d)};
+const lunes=s=>mas(s,-((fecha(s).getDay()+6)%7));
+const largo=s=>fecha(s).toLocaleDateString("es-EC",{weekday:"long",day:"numeric",month:"long"});
+const num=n=>String(Math.round(n*100)/100).replace(".",",");
+
+/* botones: data-a = acción, data-v = valor */
+const btn=(txt,a,v="",cls="",extra="")=>`<button class="b ${cls}" data-a="${a}" data-v="${esc(v)}" ${extra}>${txt}</button>`;
+const op=(txt,a,v,sel,cls="")=>btn((sel?"✓ ":"")+txt,a,v,(sel?"on ":"")+cls,`aria-pressed="${!!sel}"`);
+const pie=(ok,back="atras",label="Siguiente")=>`<div class="fin">${btn(label,"sig","","go",ok?"":"disabled")}${btn("Atrás",back)}</div>`;
+
+/* pasos del registro de campo, según el tipo */
+function pasos(d){const p=["tipo","actividad","lote","quienes"];if(d&&d.tipo!=="O")p.push("avance");return p}
+function barra(paso){const p=pasos(S.d),i=p.indexOf(paso)+1;return `<div class="bar" role="img" aria-label="Paso ${i} de ${p.length}"><i style="width:${i/p.length*100}%"></i></div>`}
+function nuevo(){return {tipo:"",act:"",lote:"",gente:[],tiempo:"",horas:0,frac:null,ha:0,cant:0,nota:""}}
+function area(d){const b=BLOQUES.find(x=>x.n===d.lote);return b?b.ha:0}
+const hectareas=d=>d.frac==="otra"?d.ha:(d.frac||0)*area(d);
+function listo(paso){const d=S.d;
+ if(paso==="tipo")return !!d.tipo;
+ if(paso==="actividad")return !!d.act.trim();
+ if(paso==="lote")return !!d.lote;
+ if(paso==="quienes")return d.gente.length>0&&d.horas>0;
+ if(paso==="avance")return d.tipo==="H"?d.cant>0:(d.frac==="nose"||hectareas(d)>0);
+ return true}
+function avanceTxt(r){
+ if(r.tipo==="H")return `${num(r.cant)} ${r.act==="Cacao"?"tachos":"racimos"}`;
+ if(r.tipo==="O")return "";
+ return r.ha==null?"Avance sin estimar":`${num(r.ha)} ha`}
+const nombre=r=>r.tipo==="F"?"Comentario":r.tipo==="H"?"Cosecha "+r.act.toLowerCase():r.act;
+const chip=r=>`<span class="k ${r.tipo}">${esc(nombre(r))}</span>`;
+const delDia=s=>regs.filter(r=>r.fecha===s);
+const labores=s=>delDia(s).filter(r=>r.tipo!=="F");
+function racha(){let d=hoy(),n=0;if(!labores(d).length)d=mas(d,-1);for(let i=0;i<400;i++){const w=fecha(d).getDay();if(labores(d).length)n++;else if(w!==0&&w!==6)break;d=mas(d,-1)}return n}
+
+const V={
+inicio(){if(!cfg)return `<h1>¡Hola!</h1><div class="card">Falta cargar los datos de la finca. Se hace una sola vez.</div><label class="sub" for="config">Elegir el archivo</label><input type="file" id="config">${S.msg?`<div class="card aviso" role="status">${esc(S.msg)}</div>`:""}`;
+const n=racha();return `<h1>¡Hola!</h1><div class="sub">${largo(hoy())}</div>
+${falla?'<div class="card aviso">Este teléfono no está dejando guardar. Envíe los datos antes de cerrar.</div>':""}
+${n>1?`<div class="card aviso"><b>★ ${n} días seguidos anotando</b></div>`:""}
+${btn("+ Trabajo en el campo","campo","","go",'style="min-height:150px;font-size:27px"')}
+${btn("Mis tareas<small>Administración</small>","admin")}
+${btn(`Ver lo anotado hoy<small>${delDia(hoy()).length} registros</small>`,"dia",hoy())}
+${btn("Enviar datos","ir","enviar")}
+${btn("Contar un problema o idea","comentar")}
+<div class="fin"><div class="tabs">${op("Anotar","ir","inicio",true)}${op("Calendario","ir","calendario",false)}</div></div>`},
+tipo(){const d=S.d;return `${barra("tipo")}<h2>¿Qué tipo de trabajo?</h2>
+${Object.entries(TIPOS).map(([k,v])=>op(v.t+(k==="O"?"<small>Caminos, arreglos</small>":""),"tipo",k,d.tipo===k)).join("")}${pie(listo("tipo"))}`},
+actividad(){const d=S.d;
+ if(d.tipo==="O"){const prev=[...new Set(regs.filter(r=>r.tipo==="O").map(r=>r.act))].slice(-4);
+  return `${barra("actividad")}<h2>Otro trabajo: ¿qué hicieron?</h2><label class="sub" for="otro">Escriba o dicte aquí</label>
+  <input type="text" id="otro" maxlength="80" value="${esc(d.act)}">${prev.length?'<div class="sub">O toque uno ya anotado:</div>':""}
+  ${prev.map(a=>op(esc(a),"act",a,d.act===a)).join("")}${pie(listo("actividad"))}`}
+ const t=d.tipo==="M"?"Limpiar maleza: ¿cómo?":d.tipo==="H"?"¿Qué cosecharon?":TIPOS[d.tipo].c+": ¿qué hicieron?";
+ return `${barra("actividad")}<h2>${t}</h2><div class="${TIPOS[d.tipo].a.length>3?"g":"fin"}" style="margin-top:0;padding-top:0">${TIPOS[d.tipo].a.map(a=>op(a,"act",a,d.act===a)).join("")}</div>${pie(listo("actividad"))}`},
+lote(){const d=S.d;return `${barra("lote")}<h2>¿En qué bloque?</h2>
+${BLOQUES.map(b=>op(`${esc(b.n)}<small>${num(b.ha)} ha</small>`,"lote",b.n,d.lote===b.n)).join("")}
+${d.tipo==="O"?op("Fuera de los bloques","lote","Fuera de bloques",d.lote==="Fuera de bloques"):""}${pie(listo("lote"))}`},
+quienes(){const d=S.d;return `${barra("quienes")}<h2>¿Quiénes?</h2><div class="g">
+${GENTE.map(g=>op(esc(g.n)+(g.rol==="eventual"?"<small>Eventual</small>":g.rol==="chofer"?"<small>Chofer + carro</small>":""),"gente",g.n,d.gente.includes(g.n),g.rol==="eventual"&&!d.gente.includes(g.n)?"ev":"")).join("")}</div>
+<h2>¿Cuánto tiempo?</h2>
+${op("Todo el día","tiempo","dia",d.tiempo==="dia")}${op("Medio día","tiempo","medio",d.tiempo==="medio")}${op("Unas horas","tiempo","horas",d.tiempo==="horas")}
+${d.tiempo==="horas"?`<div class="g3">${[1,2,3,4,5,6].map(h=>op(h+" h","horas",h,d.horas===h)).join("")}</div>`:""}${pie(listo("quienes"))}`},
+avance(){const d=S.d;
+ if(d.tipo==="H"){const u=d.act==="Cacao"?"tachos":"racimos";
+  return `${barra("avance")}<h2>¿Cuántos ${u} cosecharon?</h2><div class="sub">${esc(d.lote)}, entre todos</div>
+  <label class="sub" for="cant">Cantidad de ${u}</label><input type="text" id="cant" inputmode="decimal" value="${d.cant?num(d.cant):""}">
+  <div class="g">${btn("− 1","cant",-1)}${btn("+ 1","cant",1)}${btn("− 10","cant",-10)}${btn("+ 10","cant",10)}</div>${pie(listo("avance"))}`}
+ return `${barra("avance")}<h2>¿Cuánto avanzaron hoy?</h2><div class="sub">${esc(d.lote)}, ${num(area(d))} ha</div>
+ ${[[1,"Todo el bloque"],[.75,"Tres cuartos"],[.5,"La mitad"],[.25,"Un cuarto"],["otra","Otra cantidad"],["nose","No sé cuánto"]].map(([v,t])=>op(t,"frac",v,d.frac===v)).join("")}
+ ${d.frac==="otra"?`<div class="g3">${btn("−","ha",-.1,"",'aria-label="Menos"')}<div class="card" style="text-align:center">${num(d.ha)} ha</div>${btn("+","ha",.1,"",'aria-label="Más"')}</div><div class="g">${btn("− 0,5","ha",-.5)}${btn("+ 0,5","ha",.5)}</div>`:""}
+ ${typeof d.frac==="number"?`<div class="sub" style="text-align:center">Aprox. <b>${num(hectareas(d))} ha</b></div>`:""}${pie(listo("avance"))}`},
+revisar(){const d=S.d,r=armar(d);return `<h2>¿Está bien así?</h2><div class="card"><b>${esc(nombre(r))}</b><br>${esc(r.cultivo)}<br>${esc(r.lote)}<br>${esc(r.gente.join(", "))}<br>${num(r.horas)} h cada uno${r.carro?"<br>Con carro":""}<br>${avanceTxt(r)}</div>
+ <div class="sub">¿De qué día?</div><div class="g">${op("Hoy","cuando",0,!S.d.ayer)}${op("Ayer","cuando",1,!!S.d.ayer)}</div>
+ <div class="sub">¿Hubo un problema?</div><div class="g">${["Lluvia","Falta material","Falta herramienta","Otro"].map(p=>op(p,"nota",p,d.nota===p)).join("")}</div>
+ <div class="fin">${btn("✓ Sí, guardar","guardar","","go")}${btn("No, corregir","atras")}</div>`},
+listo(){return `<div style="text-align:center;font-size:110px;color:#2f7d0c;margin-top:60px" aria-hidden="true">✓</div><h2 style="text-align:center">¡Muy bien!</h2><div class="sub" style="text-align:center">Quedó guardado.</div>
+ <div class="fin">${btn("Anotar otro","ir","inicio","go")}${btn("Ver lo de hoy","dia",hoy())}</div>`},
+comentario(){return `<h2>Cuénteme</h2><label class="sub" for="nota">¿Algo falló, fue difícil o falta? Puede dictarlo con el micrófono del teclado.</label><textarea id="nota" maxlength="1000">${esc(S.texto||"")}</textarea>
+ <div class="fin">${btn("✓ Guardar","guardarNota","","go")}${btn("Atrás","ir","inicio")}</div>`},
+admin(){return `<h2>Mis tareas</h2><div class="sub">¿Qué hizo?</div>${ADMIN.map(a=>op(a,"adm",a,S.d.act===a)).join("")}${pie(!!S.d.act)}`},
+adminT(){const h=S.d.horas;return `<h2>${esc(S.d.act)}</h2><div class="sub">¿Cuánto tiempo, más o menos?</div>
+ <div class="g">${[[.5,"Media hora"],[1,"1 hora"],[2,"2 horas"],[3,"3 horas"],[4,"4 horas"],[6,"6 horas"]].map(([v,t])=>op(t,"horas",v,h===v)).join("")}</div>
+ <div class="sub">¿De qué día?</div><div class="g">${op("Hoy","cuando",0,!S.d.ayer)}${op("Ayer","cuando",1,!!S.d.ayer)}</div>
+ <div class="fin">${btn("✓ Guardar","guardarAdm","","go",h?"":"disabled")}${btn("Atrás","atras")}</div>`},
+dia(){const l=delDia(S.dia);return `<h2>${largo(S.dia)}</h2>${l.length?"":'<div class="card">No hay nada anotado.</div>'}
+ ${l.map(r=>`<div class="card">${chip(r)}<br>${r.tipo==="F"?esc(r.act):r.tipo==="A"?`${num(r.horas)} h de administración`:`${esc(r.lote)}<br>${esc(r.gente.join(", "))} · ${num(r.horas)} h<br>${avanceTxt(r)}`}${r.nota?"<br>Problema: "+esc(r.nota):""}
+ ${S.conf===r.id?`<div class="g">${btn("Sí, borrar","borrar",r.id,"ev")}${btn("No","noBorrar")}</div>`:btn("Borrar","preguntar",r.id)}</div>`).join("")}
+ <div class="fin">${btn("Volver","ir","inicio")}</div>`},
+calendario(){const sem=S.vista==="S",ref=S.ref||hoy();let cuerpo,titulo;
+ if(sem){const ini=lunes(ref);titulo=`Semana del ${fecha(ini).toLocaleDateString("es-EC",{day:"numeric",month:"long"})}`;
+  cuerpo=[0,1,2,3,4,5,6].map(i=>mas(ini,i)).filter((s,i)=>i<5||delDia(s).length).map(s=>`<button class="dia" data-a="dia" data-v="${s}"><span>${fecha(s).toLocaleDateString("es-EC",{weekday:"short"})} ${fecha(s).getDate()}</span><span class="l">${delDia(s).filter(r=>r.tipo!=="F").map(r=>chip(r)+(r.carro?'<span class="k" style="background:#1c241e">Carro</span>':"")).join("")}</span></button>`).join("")}
+ else{const d=fecha(ref),y=d.getFullYear(),m=d.getMonth();titulo=d.toLocaleDateString("es-EC",{month:"long",year:"numeric"});
+  let c=["L","M","M","J","V","S","D"].map(x=>`<div>${x}</div>`).join("")+"<div></div>".repeat((new Date(y,m,1).getDay()+6)%7);
+  for(let i=1;i<=new Date(y,m+1,0).getDate();i++){const s=iso(new Date(y,m,i,12)),ks=[...new Set(delDia(s).map(r=>r.tipo).filter(t=>t!=="F"))];
+   c+=`<button data-a="dia" data-v="${s}" aria-label="${largo(s)}">${i}${ks.map(k=>`<span class="k ${k}">${k}</span>`).join("")}</button>`}
+  cuerpo=`<div class="mes">${c}</div><div>${[["M","M Maleza"],["C","C Cacao"],["V","V Verde"],["H","H Cosecha"],["O","O Otro"],["A","A Administración"]].map(([k,t])=>`<span class="k ${k}">${t}</span> `).join("")}</div>`}
+ return `<h2>${titulo}</h2><div class="g">${op("Semana","vista","S",sem)}${op("Mes","vista","M",!sem)}</div><div class="g">${btn("‹ Antes","mover",-1)}${btn("Después ›","mover",1)}</div>${cuerpo}
+ <div class="fin"><div class="tabs">${op("Anotar","ir","inicio",false)}${op("Calendario","ir","calendario",true)}</div></div>`},
+enviar(){const n=filtrar().length;return `<h2>Enviar datos</h2><div class="sub">¿Qué quiere enviar?</div>
+ ${[["S","Esta semana"],["M","Este mes"],["T","Todo"]].map(([v,t])=>op(t,"periodo",v,S.periodo===v)).join("")}<div class="sub">${n} registros</div>
+ ${S.msg?`<div class="card aviso" role="status">${esc(S.msg)}</div>`:""}
+ <div class="fin">${btn("Enviar por WhatsApp","enviarW","","go",n?"":"disabled")}${btn("Otras opciones","ir","otras")}${btn("Atrás","ir","inicio")}</div>`},
+otras(){return `<h2>Otras opciones</h2>
+ ${btn("Tabla CSV<small>Para Excel o Sheets</small>","exp","csv")}${btn("Resumen .md<small>Para revisar con Claude</small>","exp","md")}${btn("Copia completa JSON<small>Para no perder datos</small>","exp","json")}
+ <label class="sub" for="copia">Recuperar una copia JSON</label><input type="file" id="copia" accept=".json,.txt">
+ ${S.msg?`<div class="card aviso" role="status">${esc(S.msg)}</div>`:""}
+ <div class="fin">${btn("Atrás","ir","enviar")}</div>`}
+};
+
+const diaDe=d=>d.ayer?mas(hoy(),-1):hoy();
+function armar(d){const horas=d.horas;return {
+ id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),fecha:diaDe(d),creado:new Date().toISOString(),
+ tipo:d.tipo,act:d.act.trim(),cultivo:d.tipo==="H"?d.act:TIPOS[d.tipo].c,lote:d.lote,gente:[...d.gente],horas,
+ carro:d.gente.some(n=>GENTE.some(g=>g.n===n&&g.rol==="chofer")),frac:typeof d.frac==="number"?d.frac:null,
+ ha:d.tipo==="H"||d.tipo==="O"||d.frac==="nose"?null:Math.round(hectareas(d)*100)/100,
+ cant:d.tipo==="H"?d.cant:null,nota:d.nota}}
+
+function filtrar(){const h=hoy();return regs.filter(r=>S.periodo==="T"||(S.periodo==="M"?r.fecha.slice(0,7)===h.slice(0,7):lunes(r.fecha)===lunes(h))).sort((a,b)=>a.fecha.localeCompare(b.fecha))}
+function csv(l){const c=v=>{let s=v==null?"":String(v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+ const head=["fecha","categoria","actividad","cultivo","bloque","personas","n_personas","horas_por_persona","horas_hombre","carro","horas_carro","hectareas","tachos_cacao","racimos_verde","novedad","ejemplo"];
+ return "\ufeff"+[head.join(","),...l.map(r=>{const n=r.tipo==="F"?0:r.tipo==="A"?1:r.gente.length;return [r.fecha,r.tipo==="F"?"Comentario":r.tipo==="A"?"Administración":TIPOS[r.tipo].t,r.act,r.cultivo,r.lote,r.gente.join("; "),n,r.horas,r.horas*n,r.carro?"sí":"no",r.carro?r.horas:0,r.ha,r.tipo==="H"&&r.act==="Cacao"?r.cant:"",r.tipo==="H"&&r.act==="Verde"?r.cant:"",r.nota,r.demo?"sí":""].map(c).join(",")})].join("\n")}
+function md(l){return "# Registro de la finca\n\n"+l.length+" registros\n\n| Fecha | Actividad | Bloque | Personas | Horas c/u | Avance | Carro | Novedad |\n|---|---|---|---|---|---|---|---|\n"+l.map(r=>"| "+[r.fecha,nombre(r),r.tipo==="F"?r.act:r.lote||"Administración",r.gente.join(", "),num(r.horas),r.tipo==="A"||r.tipo==="F"?"":avanceTxt(r),r.carro?"Sí":"",(r.nota||"")+(r.demo?" (ejemplo)":"")].map(x=>String(x).replace(/\|/g,"/")).join(" | ")+" |").join("\n")+"\n"}
+
+const copiaTxt=()=>JSON.stringify({version:1,config:cfg,registros:regs},null,1);
+function descargar(nombreArchivo,texto){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([texto]));a.download=nombreArchivo;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
+async function compartir(){
+ const fs=[new File([csv(filtrar())],`finca_${hoy()}.csv`,{type:"text/csv"}),new File([copiaTxt()],`finca_copia_${hoy()}.txt`,{type:"text/plain"})];
+ if(navigator.canShare&&navigator.canShare({files:fs})){
+  try{await navigator.share({files:fs});S.msg="Revise que el mensaje haya salido en WhatsApp."}
+  catch(e){S.msg=e.name==="AbortError"?"No se envió. Puede intentarlo otra vez.":"No se pudo abrir WhatsApp. Use Otras opciones."}
+ }else{fs.forEach(f=>descargar(f.name,f));S.msg="Los archivos quedaron en Descargas. Adjúntelos en WhatsApp."}
+ pintar()}
+function exportar(tipo){
+ const t=tipo==="csv"?csv(filtrar()):tipo==="md"?md(filtrar()):copiaTxt();
+ descargar(`finca_${hoy()}.${tipo}`,t);S.msg="Buscar el archivo en Descargas.";pintar()}
+
+function ir(p){S.p=p;S.msg="";S.conf=null}
+const A={
+ ir:v=>{ir(v);if(v==="calendario")S.ref=hoy()},
+ campo:()=>{S.d=nuevo();ir("tipo")},
+ admin:()=>{S.d={act:"",horas:0};ir("admin")},
+ tipo:v=>{if(S.d.tipo!==v){S.d.tipo=v;S.d.act="";S.d.frac=null;S.d.cant=0;S.d.lote=""}},
+ act:v=>{if(S.d.tipo==="H"&&S.d.act!==v)S.d.cant=0;S.d.act=v},
+ lote:v=>{if(S.d.lote!==v){S.d.lote=v;S.d.ha=0;S.d.frac=null}},
+ gente:v=>{const g=S.d.gente,i=g.indexOf(v);i<0?g.push(v):g.splice(i,1)},
+ tiempo:v=>{S.d.tiempo=v;S.d.horas=v==="dia"?JORNADA:v==="medio"?JORNADA/2:0},
+ horas:v=>{S.d.horas=Number(v)},
+ frac:v=>{S.d.frac=isNaN(v)?v:Number(v)},
+ ha:v=>{S.d.ha=Math.round(Math.min(area(S.d),Math.max(0,S.d.ha+Number(v)))*10)/10},
+ cant:v=>{S.d.cant=Math.max(0,S.d.cant+Number(v))},
+ nota:v=>{S.d.nota=S.d.nota===v?"":v},
+ cuando:v=>{S.d.ayer=v==="1"},
+ adm:v=>{S.d.act=v},
+ sig:()=>{if(S.p==="admin"){ir("adminT");return}const p=pasos(S.d),i=p.indexOf(S.p);if(listo(S.p))ir(p[i+1]||"revisar")},
+ atras:()=>{if(S.p==="adminT")ir("admin");else if(S.p==="admin")ir("inicio");else{const p=pasos(S.d),i=S.p==="revisar"?p.length:p.indexOf(S.p);ir(i>0?p[i-1]:"inicio")}},
+ guardar:()=>{regs.push(armar(S.d));guardarDisco();ir("listo")},
+ guardarAdm:()=>{regs.push({id:Date.now().toString(36),fecha:diaDe(S.d),creado:new Date().toISOString(),tipo:"A",act:S.d.act,cultivo:"",lote:"",gente:["Administradora"],horas:S.d.horas,carro:false,frac:null,ha:null,cant:null,nota:""});guardarDisco();ir("listo")},
+ dia:v=>{S.dia=v;ir("dia")},
+ preguntar:v=>{S.conf=v},noBorrar:()=>{S.conf=null},
+ borrar:v=>{regs=regs.filter(r=>r.id!==v);guardarDisco();S.conf=null},
+ vista:v=>{S.vista=v},
+ mover:v=>{const r=S.ref||hoy();if(S.vista==="S")S.ref=mas(r,7*Number(v));else{const d=fecha(r);d.setDate(1);d.setMonth(d.getMonth()+Number(v));S.ref=iso(d)}},
+ periodo:v=>{S.periodo=v;S.msg=""},
+ enviarW:compartir,
+ exp:v=>exportar(v),
+ comentar:()=>{S.texto="";ir("comentario")},
+ guardarNota:()=>{const t=(S.texto||"").trim();if(!t)return;regs.push({id:Date.now().toString(36),fecha:hoy(),creado:new Date().toISOString(),tipo:"F",act:t,cultivo:"",lote:"",gente:[],horas:0,carro:false,frac:null,ha:null,cant:null,nota:""});guardarDisco();ir("listo")}
+};
+function pintar(){const cambio=app.dataset.p!==S.p;app.dataset.p=S.p;app.innerHTML=V[S.p]();if(cambio)window.scrollTo(0,0)}
+app.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b||b.disabled)return;const a=b.dataset.a,v=b.dataset.v;A[a](v);if(a!=="enviarW"&&a!=="exp"){pintar();const n=app.querySelector(`[data-a="${a}"][data-v="${CSS.escape(v)}"]`);if(n)n.focus({preventScroll:true})}});
+app.addEventListener("input",e=>{const t=e.target;
+ if(t.id==="nota"){S.texto=t.value;return}if(t.id==="otro"){S.d.act=t.value}else if(t.id==="cant"){const n=parseFloat(t.value.replace(",","."));S.d.cant=n>0&&isFinite(n)?n:0}else return;
+ const s=app.querySelector('[data-a="sig"]');if(s)s.disabled=!listo(S.p)});
+app.addEventListener("change",async e=>{
+ if(e.target.id==="config"&&e.target.files[0]){
+  try{const j=JSON.parse(await e.target.files[0].text()),c=j.config||j;if(!ponerCfg(c))throw 0;localStorage.setItem(CFG,JSON.stringify(c));S.msg=""}
+  catch(err){S.msg="Ese archivo no es el de la finca."}
+  pintar();return}
+ if(e.target.id!=="copia"||!e.target.files[0])return;
+ try{const j=JSON.parse(await e.target.files[0].text());
+  if(j.config&&ponerCfg(j.config))localStorage.setItem(CFG,JSON.stringify(j.config));
+  const ok=(j.registros||[]).filter(r=>r&&typeof r.id==="string"&&/^\d{4}-\d\d-\d\d$/.test(r.fecha)&&(r.tipo==="A"||r.tipo==="F"||TIPOS[r.tipo])&&typeof r.act==="string"&&Array.isArray(r.gente)&&isFinite(r.horas));
+  const ya=new Set(regs.map(r=>r.id)),nuevos=ok.filter(r=>!ya.has(r.id));regs.push(...nuevos);guardarDisco();S.msg=`Se recuperaron ${nuevos.length} registros.`}
+ catch(err){S.msg="Ese archivo no es una copia válida."}
+ pintar()});
+pintar();
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
